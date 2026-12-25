@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>V8-X1 PRO // 90° 十字曲轴发动机拆解可视化</title>
+  <meta name="description" content="基于 CAP-LEVEL X1 风格构建的 3D 90° 十字曲轴 V8 发动机实时拆解与四冲程点火交互可视化。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23020507'/%3E%3Cpath d='M7 5h18l4 6-13 16L3 11z' fill='none' stroke='%236cf2ff' stroke-width='2'/%3E%3Cpath d='M10 11l6 9 6-9' fill='none' stroke='%23e6f5f7' stroke-width='2'/%3E%3C/svg%3E" />
+  <style>/*__INLINE_CSS__*/</style>
+</head>
+<body>
+  <!-- Loading Screen -->
+  <div id="loader">
+    <div class="loader-eyebrow">INITIALIZING V8 CROSS-PLANE POWERTRAIN</div>
+    <div class="loader-title">V8-<span>X1</span> PRO</div>
+    <div class="loader-bar"></div>
+    <div class="loader-status">CALIBRATING 1-8-4-3-6-5-7-2 FIRING ORDER · 100%</div>
+  </div>
+
+  <!-- Full-viewport 3D WebGL Stage -->
+  <div id="stage"></div>
+
+  <!-- Ambient FX Overlays -->
+  <div class="ambient-fx fx-grid"></div>
+  <div class="ambient-fx fx-scan"></div>
+  <div class="ambient-fx fx-vignette"></div>
+
+  <!-- Projected 3D Callouts -->
+  <div id="callouts">
+    <svg id="callout-lines"></svg>
+  </div>
+
+  <!-- Subtle Stage Hint -->
+  <div class="stage-hint">DRAG TO ORBIT · SCROLL TO ZOOM · 1-8-4-3-6-5-7-2 CROSS-PLANE</div>
+
+  <!-- Top Banner -->
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 42 42" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M9 5H33L39 14L21 37L3 14L9 5Z" stroke="#6cf2ff" stroke-width="1.5" fill="rgba(16,58,68,0.35)"/>
+        <path d="M13 13L21 26L29 13" stroke="#e6f5f7" stroke-width="2.2" stroke-linecap="square"/>
+        <circle cx="21" cy="30" r="2.6" fill="#6cf2ff"/>
+      </svg>
+      <div>
+        <div class="brand-name">APEX MOTOR</div>
+        <div class="brand-sub">PRECISION POWERTRAIN LAB</div>
+      </div>
+    </div>
+
+    <div class="project-chip">
+      <span class="chip-meta">ENGINE / V8-40T</span>
+      <span class="chip-title">V8-X1 PRO</span>
+      <span class="chip-live">LIVE COMBUSTION</span>
+    </div>
+
+    <div class="topbar-right">
+      <div class="fps-box">
+        <div class="fps-label">RENDER</div>
+        <div class="fps-val" id="fps-val">60 FPS</div>
+      </div>
+      <div class="status-pill" id="status-pill">
+        <span class="dot"></span>
+        <span id="status-text">IGNITION OK</span>
+      </div>
+      <button class="icon-btn" id="btn-fullscreen" type="button" title="切换全屏" aria-label="切换全屏">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Left Floating Panel: 14-Module Component Index -->
+  <aside class="panel left-panel">
+    <div class="panel-eyebrow">
+      <span class="eyebrow-left"><i class="e-dot"></i>COMPONENT INDEX</span>
+      <span>14 MODULES</span>
+    </div>
+
+    <div class="left-intro">
+      <div class="intro-kicker">MODEL M177 / 4.0L BITURBO SPEC</div>
+      <h1 class="intro-title">V8 <span>ENGINE</span></h1>
+      <div class="intro-sub">90° 十字曲轴 V8 · 拆解可视化</div>
+      <div class="spec-strip">
+        <div>
+          <div class="spec-num">3,982<small>cc</small></div>
+          <div class="spec-lbl">DISPL</div>
+        </div>
+        <div>
+          <div class="spec-num">650<small>PS</small></div>
+          <div class="spec-lbl">PEAK</div>
+        </div>
+        <div>
+          <div class="spec-num">8,200<small>rpm</small></div>
+          <div class="spec-lbl">REDLINE</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="filter-row" id="filter-row"></div>
+    <div class="parts-scroll" id="parts-list"></div>
+
+    <div class="left-footer">
+      <span class="ok-line" id="footer-state">ENGINE LIVE · V8</span>
+      <span>CAL. 2026.12</span>
+    </div>
+  </aside>
+
+  <!-- Right Floating Panel: Engine Telemetry & Module Analysis -->
+  <aside class="panel right-panel">
+    <div class="panel-eyebrow">
+      <span class="eyebrow-left"><i class="e-dot"></i>ENGINE ANALYSIS</span>
+      <span id="mod-code">BL-01</span>
+    </div>
+
+    <div class="right-scroll">
+      <div class="module-head">
+        <div class="mod-num" id="mod-num">01</div>
+        <div>
+          <div class="mod-cat" id="mod-cat">CORE / 核心</div>
+          <div class="mod-title" id="mod-title">90° V型铝合金缸体</div>
+          <div class="mod-en" id="mod-en">CYLINDER BLOCK</div>
+        </div>
+      </div>
+
+      <!-- Live Telemetry & Firing Pressure Card -->
+      <div class="telemetry-box">
+        <div class="tele-top">
+          <span>● LIVE TELEMETRY</span>
+          <span id="tele-fuel">RON 98 / 98 RON</span>
+        </div>
+
+        <div class="tele-main">
+          <div class="gauge-wrap">
+            <svg viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="44" fill="none" stroke="rgba(111,223,238,0.14)" stroke-width="5"/>
+              <circle id="gauge-arc" cx="50" cy="50" r="44" fill="none" stroke="#6cf2ff" stroke-width="5" stroke-linecap="butt" stroke-dasharray="276.46" stroke-dashoffset="210"/>
+            </svg>
+            <div class="gauge-center">
+              <div class="gauge-lbl">SPEED</div>
+              <div class="gauge-val" id="gauge-val">1.8</div>
+              <div class="gauge-unit">kRPM</div>
+            </div>
+          </div>
+
+          <div class="tele-metrics">
+            <div class="tm-item">
+              <div class="tm-k">TORQUE</div>
+              <div class="tm-v" id="tm-torque">420<small>Nm</small></div>
+            </div>
+            <div class="tm-item">
+              <div class="tm-k">OUTPUT</div>
+              <div class="tm-v" id="tm-power">108<small>PS</small></div>
+            </div>
+            <div class="tm-item">
+              <div class="tm-k">OIL / EGT</div>
+              <div class="tm-v" id="tm-oil">2.6<small>bar</small></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="throttle-track">
+          <div class="throttle-labels">
+            <span>THROTTLE / 油门开度</span>
+            <strong id="throttle-pct">45%</strong>
+          </div>
+          <div class="bar-bg">
+            <div class="bar-fill" id="throttle-bar" style="width:45%"></div>
+          </div>
+        </div>
+
+        <!-- Live Firing Pressure Curve (CAP-3D style integration) -->
+        <div class="wave-box">
+          <div class="wave-head">
+            <span>CYLINDER PRESSURE · 720°</span>
+            <span>1-8-4-3-6-5-7-2</span>
+          </div>
+          <canvas id="fire-canvas"></canvas>
+          <div class="cyl-strip" id="cyl-strip"></div>
+        </div>
+      </div>
+
+      <!-- 2x2 Component Spec Cards -->
+      <div class="mod-specs" id="mod-specs"></div>
+
+      <div class="brief-block">
+        <div class="brief-label">FUNCTION BRIEF / 功能说明</div>
+        <p class="brief-text" id="mod-brief"></p>
+      </div>
+
+      <div class="mat-row">
+        <div>
+          <div class="brief-label">MATERIAL</div>
+          <div class="mat-val" id="mod-mat"></div>
+        </div>
+        <div>
+          <div class="brief-label">MASS</div>
+          <div class="mat-val" id="mod-mass"></div>
+        </div>
+      </div>
+
+      <div class="conf-row">
+        <span>KINEMATIC PRECISION</span>
+        <strong id="mod-conf">99.7%</strong>
+      </div>
+    </div>
+
+    <div class="panel-actions">
+      <button class="act-btn act-btn--primary" id="btn-focus" type="button">✦ 聚焦零件</button>
+      <button class="act-btn" id="btn-reset" type="button">↻ 全景复位</button>
+    </div>
+  </aside>
+
+  <!-- Bottom Control Dock -->
+  <footer class="panel bottom-bar">
+    <!-- Col 1: Disassembly -->
+    <div class="dock-col dock-col--explode">
+      <button class="explode-btn" id="explode-btn" type="button">
+        <span class="explode-ico">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+            <path d="M8 1L14 4.5V11.5L8 15L2 11.5V4.5L8 1Z"/>
+            <path d="M8 8V15M8 8L14 4.5M8 8L2 4.5"/>
+          </svg>
+        </span>
+        <span class="explode-txt">
+          <small>DISASSEMBLY</small>
+          <strong id="explode-btn-label">一键拆解</strong>
+        </span>
+      </button>
+      <div class="dock-slider-wrap">
+        <div class="dock-label-row">
+          <span>EXPLOSION SEQUENCE</span>
+          <strong id="explode-pct">0%</strong>
+        </div>
+        <input id="explode-slider" class="tech-slider" type="range" min="0" max="100" value="0" />
+        <div class="tick-marks"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+    </div>
+
+    <!-- Col 2: Engine RPM -->
+    <div class="dock-col">
+      <div class="dock-label-row">
+        <span>● ENGINE SPEED</span>
+        <strong id="rpm-val">1,800 RPM</strong>
+      </div>
+      <div class="rpm-ctrl-row">
+        <button class="nudge-btn" id="rpm-down" type="button" title="降低转速">−</button>
+        <input id="rpm-slider" class="tech-slider" type="range" min="0" max="8200" step="100" value="1800" />
+        <button class="nudge-btn" id="rpm-up" type="button" title="提高转速">+</button>
+      </div>
+      <div class="dock-sub-meta">
+        <span id="rpm-sub">ACTIVE LOAD</span>
+        <span>MAX 8,200 RPM</span>
+      </div>
+    </div>
+
+    <!-- Col 3: Fuel & Throttle -->
+    <div class="dock-col">
+      <div class="dock-label-row">
+        <span>FUEL / THROTTLE LOAD</span>
+        <strong id="fuel-afr">RON 98 · AFR 14.2 : 1</strong>
+      </div>
+      <div class="chip-row" id="fuel-row"></div>
+      <input id="throttle-slider" class="tech-slider" type="range" min="0" max="100" value="45" />
+    </div>
+
+    <!-- Col 4: Viewport & System Controls -->
+    <div class="dock-col">
+      <div class="dock-label-row">
+        <span>VIEWPORT / SYSTEM</span>
+        <span>ORBIT</span>
+      </div>
+      <div class="view-row">
+        <button class="view-btn is-active" data-view="orbit" type="button">环绕</button>
+        <button class="view-btn" data-view="front" type="button">正视</button>
+        <button class="view-btn" data-view="side" type="button">侧视</button>
+        <button class="view-btn" data-view="top" type="button">俯视</button>
+        <button class="view-btn" id="btn-orbit" type="button" title="自动环绕">旋转</button>
+        <button class="view-btn" id="btn-slow" type="button" title="四冲程慢放 (M)">慢放</button>
+        <button class="view-btn" id="btn-cutaway" type="button" title="缸体透明剖面 (C)">剖面</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+        <button class="view-btn" id="btn-snap" type="button" style="height:20px;font-size:9.5px;padding:0 7px;flex-shrink:0;">快照 PNG</button>
+        <span class="hotkey-hint">SPACE 拆解 · W/S 转速 · C 剖面 · R 复位</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>/*__INLINE_JS__*/</script>
+</body>
+</html>
