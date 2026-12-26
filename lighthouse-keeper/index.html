@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1"
+    />
+    <title>灯塔守夜人 Lighthouse Keeper</title>
+    <meta
+      name="description"
+      content="驾驶小船在暴风雨来临前收集散落在海面的灯芯碎片，点亮归航灯塔。"
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c1c2b'/%3E%3Cpath d='M32 10 L40 22 H24 Z' fill='%23f2b857'/%3E%3Cpath d='M25 22 H39 L43 52 H21 Z' fill='%23efe9dc'/%3E%3Cpath d='M23.5 32 H40.5 L41.5 40 H22.5 Z' fill='%23b84a39'/%3E%3Ccircle cx='32' cy='20' r='5' fill='%23fff1b8'/%3E%3Cpath d='M12 52 Q22 48 32 52 T52 52 V56 H12 Z' fill='%236ec6b8'/%3E%3C/svg%3E"
+    />
+    <script type="module" crossorigin src="./assets/index-CqWqMwPP.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BRw5852V.css">
+  </head>
+  <body>
+    <div id="app">
+      <div id="canvas-container" aria-label="3D 海面游戏场景"></div>
+
+      <!-- HUD 叠加层 -->
+      <div id="hud" class="hud" hidden>
+        <!-- 顶部信息栏 -->
+        <header class="hud-top">
+          <div class="hud-group hud-stats">
+            <div class="hud-chip" aria-label="剩余时间">
+              <span class="chip-label">时间</span>
+              <span id="hud-timer" class="chip-value tabular">03:00</span>
+              <span id="hud-phase" class="phase-tag">黄昏</span>
+            </div>
+
+            <div class="hud-chip hud-shards" aria-label="灯芯进度">
+              <div class="shard-stat">
+                <span class="chip-label">送回</span>
+                <span id="hud-delivered" class="chip-value accent-amber tabular">0/8</span>
+              </div>
+              <span class="chip-sep" aria-hidden="true"></span>
+              <div class="shard-stat">
+                <span class="chip-label">船载</span>
+                <span id="hud-cargo" class="chip-value tabular">0/3</span>
+                <span id="cargo-pips" class="cargo-pips" aria-hidden="true">
+                  <i class="pip"></i><i class="pip"></i><i class="pip"></i>
+                </span>
+              </div>
+              <span class="chip-sep" aria-hidden="true"></span>
+              <div class="shard-stat">
+                <span class="chip-label">海面</span>
+                <span id="hud-sea" class="chip-value accent-teal tabular">8</span>
+              </div>
+            </div>
+
+            <div class="hud-chip hud-hull" aria-label="船体耐久">
+              <span class="chip-label">耐久</span>
+              <div class="hull-track">
+                <div id="hull-fill" class="hull-fill"></div>
+              </div>
+              <span id="hud-hull-text" class="chip-value tabular">100%</span>
+            </div>
+          </div>
+
+          <div class="hud-group hud-actions">
+            <button id="btn-camera" type="button" class="hud-btn" title="切换视角 (C)">
+              <span class="btn-short">视角</span>
+              <span id="hud-camera-label" class="btn-meta">追随</span>
+            </button>
+            <button id="btn-mute" type="button" class="hud-btn" aria-label="静音开关" title="静音 (M)">
+              <span id="hud-mute-icon" aria-hidden="true">♪</span>
+              <span id="hud-mute-label" class="btn-meta">音效</span>
+            </button>
+            <button id="btn-pause" type="button" class="hud-btn" aria-label="暂停游戏" title="暂停 (P)">
+              <span class="btn-short">暂停</span>
+            </button>
+            <button id="btn-restart" type="button" class="hud-btn hud-btn-subtle" aria-label="重新开始" title="重开 (R)">
+              <span class="btn-short">重开</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- 左下角（桌面）或左上角副区（竖屏）：罗盘指引 + 小地图雷达 -->
+        <aside class="hud-nav" aria-label="航海雷达与目标方向">
+          <div class="minimap-wrap">
+            <canvas id="minimap" width="144" height="144" aria-label="海面雷达小地图"></canvas>
+            <span class="minimap-north" aria-hidden="true">N</span>
+          </div>
+          <div class="direction-stack">
+            <div id="nav-lighthouse" class="dir-chip is-lighthouse">
+              <span class="dir-arrow" id="arrow-lighthouse" aria-hidden="true">↑</span>
+              <div class="dir-info">
+                <span class="dir-name">灯塔</span>
+                <span id="dist-lighthouse" class="dir-dist tabular">--m</span>
+              </div>
+            </div>
+            <div id="nav-target" class="dir-chip is-shard">
+              <span class="dir-arrow" id="arrow-target" aria-hidden="true">↑</span>
+              <div class="dir-info">
+                <span id="name-target" class="dir-name">灯芯</span>
+                <span id="dist-target" class="dir-dist tabular">--m</span>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- 状态提示 Toast -->
+        <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+        <!-- 桌面底部键位提示 -->
+        <footer class="hud-hints" aria-hidden="true">
+          <span><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> 驾驶</span>
+          <span><kbd>Shift</kbd> 加速</span>
+          <span><kbd>C</kbd> 视角</span>
+          <span><kbd>P</kbd> 暂停</span>
+          <span><kbd>R</kbd> 重开</span>
+          <span><kbd>M</kbd> 静音</span>
+        </footer>
+
+        <!-- 移动端触控：虚拟摇杆 + 加速按钮 -->
+        <div id="mobile-controls" class="mobile-controls">
+          <div id="joystick-zone" class="joystick-zone" aria-label="虚拟舵盘摇杆">
+            <div class="joystick-ring">
+              <span class="joy-mark joy-n" aria-hidden="true">前</span>
+              <span class="joy-mark joy-s" aria-hidden="true">退</span>
+              <span class="joy-mark joy-w" aria-hidden="true">左</span>
+              <span class="joy-mark joy-e" aria-hidden="true">右</span>
+            </div>
+            <div id="joystick-knob" class="joystick-knob"></div>
+          </div>
+
+          <button id="btn-boost" type="button" class="boost-btn" aria-label="按住加速">
+            <span class="boost-label">加速</span>
+            <span class="boost-sub">按住</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 开始界面 Modal -->
+      <dialog id="dialog-start" class="game-dialog start-dialog" aria-labelledby="start-title" closedby="none">
+        <div class="dialog-panel">
+          <div class="emblem" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="44" height="44">
+              <path d="M32 7 L41 20 H23 Z" fill="#f2b857" />
+              <circle cx="32" cy="18" r="5" fill="#fff4c4" />
+              <path d="M24 20 H40 L44 50 H20 Z" fill="#efe9dc" />
+              <path d="M22.5 30 H41.5 L42.5 38 H21.5 Z" fill="#b84a39" />
+              <path d="M12 53 Q22 48 32 53 T52 53" fill="none" stroke="#6ec6b8" stroke-width="3.2" stroke-linecap="round" />
+            </svg>
+          </div>
+          <h1 id="start-title" class="game-title">灯塔守夜人</h1>
+          <p class="game-subtitle">Lighthouse Keeper</p>
+          <p class="game-lead">
+            暴风雨将在三分钟内逼近。驾驶守夜小船驶过海面，收集 <strong>8 枚灯芯碎片</strong>（每次最多装载 <strong>3 枚</strong>），送回海岛灯塔，迎接破晓黎明。
+          </p>
+
+          <ul class="rule-list">
+            <li><span class="dot dot-amber" aria-hidden="true"></span>海面漂浮金色灯芯，靠近自动打捞；满载 3 枚后需返回灯塔码头卸货。</li>
+            <li><span class="dot dot-coral" aria-hidden="true"></span>避开礁石与外圈防波巨岩，撞击会损耗船体耐久并反弹。</li>
+            <li><span class="dot dot-teal" aria-hidden="true"></span>电脑支持 WASD / 方向键、Shift 加速、C 切换视角、P 暂停、R 重开；手机支持虚拟摇杆。</li>
+          </ul>
+
+          <div id="start-best" class="best-strip" hidden>
+            <span class="best-label">历史最佳</span>
+            <span id="start-best-value" class="best-value tabular">--</span>
+          </div>
+
+          <div class="dialog-actions">
+            <button id="btn-start" type="button" class="btn-primary" autofocus>起航守夜</button>
+          </div>
+        </div>
+      </dialog>
+
+      <!-- 暂停界面 Modal -->
+      <dialog id="dialog-pause" class="game-dialog" aria-labelledby="pause-title" closedby="closerequest">
+        <div class="dialog-panel compact-panel">
+          <h1 id="pause-title" class="panel-title">航行已暂停</h1>
+          <p class="panel-desc">灯塔仍在原地等你，海风与计时已为你停驻。</p>
+          <div class="stats-grid">
+            <div class="stat-cell">
+              <span class="stat-k">剩余时间</span>
+              <span id="pause-timer" class="stat-v tabular">--:--</span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-k">已送回 / 船载</span>
+              <span id="pause-progress" class="stat-v tabular">0/8 · 0/3</span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-k">船体耐久</span>
+              <span id="pause-hull" class="stat-v tabular">100%</span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-k">碰撞次数</span>
+              <span id="pause-collisions" class="stat-v tabular">0</span>
+            </div>
+          </div>
+          <div class="dialog-actions stacked-mobile">
+            <button id="btn-resume" type="button" class="btn-primary" autofocus>继续航行</button>
+            <button id="btn-pause-restart" type="button" class="btn-secondary">重新开始</button>
+            <button id="btn-pause-menu" type="button" class="btn-ghost">返回主界面</button>
+          </div>
+        </div>
+      </dialog>
+
+      <!-- 结算界面 Modal -->
+      <dialog id="dialog-result" class="game-dialog" aria-labelledby="result-title" closedby="none">
+        <div class="dialog-panel compact-panel">
+          <div id="result-badge" class="grade-badge" aria-label="本局评级">A</div>
+          <h1 id="result-title" class="panel-title">破晓灯明</h1>
+          <p id="result-subtitle" class="panel-desc">8 枚灯芯已全部送回，黎明如约而至。</p>
+
+          <div class="stats-grid">
+            <div class="stat-cell">
+              <span class="stat-k">本局用时</span>
+              <span id="result-time" class="stat-v tabular">00:00</span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-k">送回灯芯</span>
+              <span id="result-delivered" class="stat-v tabular">8/8</span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-k">碰撞次数</span>
+              <span id="result-collisions" class="stat-v tabular">0</span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-k">剩余耐久</span>
+              <span id="result-hull" class="stat-v tabular">100%</span>
+            </div>
+          </div>
+
+          <div id="result-record" class="best-strip">
+            <span id="result-record-tag" class="best-label">最佳纪录</span>
+            <span id="result-record-value" class="best-value tabular">--</span>
+          </div>
+
+          <div class="dialog-actions stacked-mobile">
+            <button id="btn-play-again" type="button" class="btn-primary" autofocus>再来一局</button>
+            <button id="btn-result-menu" type="button" class="btn-ghost">返回标题</button>
+          </div>
+        </div>
+      </dialog>
+    </div>
+
+  </body>
+</html>
