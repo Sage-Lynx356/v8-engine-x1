@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>机械螳螂 MANTIS-01 结构展开</title>
+    <meta
+      name="description"
+      content="机械螳螂 MANTIS-01 工业设计 3D 产品结构分解动画：64 件主零件与 180 件装饰小零件，8 秒定速 360° 固定机位前倾分层展开演示。"
+    />
+    <script type="module" crossorigin src="./assets/index-DAPE3-c8.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/style-Cje9F5iE.css">
+  </head>
+  <body>
+    <div id="app-shell">
+      <div id="canvas-container" aria-label="机械螳螂 MANTIS-01 三维结构展开画布"></div>
+
+      <!-- 7-group non-crossing callout layer -->
+      <div id="callout-layer" aria-label="零件分组标注">
+        <canvas id="callout-canvas" aria-hidden="true"></canvas>
+        <div id="callout-labels"></div>
+      </div>
+
+      <!-- Top-left compact title & telemetry -->
+      <header id="hud-header" class="hud-panel">
+        <div class="hud-title-row">
+          <h1 id="app-title">MANTIS-01</h1>
+          <span id="state-badge" class="state-badge" data-state="组装">组装</span>
+        </div>
+        <p class="hud-subtitle">机械螳螂结构展开</p>
+        <dl class="hud-metrics">
+          <div class="metric-item">
+            <dt>转角</dt>
+            <dd id="angle-readout" class="mono-num">0.0°</dd>
+          </div>
+          <div class="metric-item">
+            <dt>已展开</dt>
+            <dd id="parts-readout" class="mono-num">0/64</dd>
+          </div>
+          <div class="metric-item metric-time">
+            <dt>周期</dt>
+            <dd id="time-readout" class="mono-num">0.00s</dd>
+          </div>
+        </dl>
+      </header>
+
+      <!-- Desktop right-side / Mobile collapsible 7-group list -->
+      <aside id="hud-groups" class="hud-panel" aria-label="7 组零件展开进度">
+        <div class="groups-header">
+          <span class="groups-title">组件分组 · 7</span>
+          <button
+            type="button"
+            id="clear-highlight-btn"
+            class="ghost-btn"
+            hidden
+            aria-label="取消分组高亮"
+          >
+            全部
+          </button>
+        </div>
+        <ul id="group-list" class="group-list"></ul>
+      </aside>
+
+      <!-- Bottom playback control bar -->
+      <section id="hud-controls" class="hud-panel" aria-label="动画播放与展开控制">
+        <button
+          type="button"
+          id="play-pause-btn"
+          class="control-btn"
+          aria-pressed="false"
+          aria-label="暂停动画"
+        >
+          <span id="play-pause-icon" aria-hidden="true">❚❚</span>
+          <span id="play-pause-label">暂停</span>
+        </button>
+
+        <div class="slider-wrap">
+          <div class="slider-label-row">
+            <label for="explode-slider">展开进度</label>
+            <span id="explode-pct-readout" class="mono-num">0%</span>
+          </div>
+          <input
+            id="explode-slider"
+            type="range"
+            min="0"
+            max="1000"
+            step="1"
+            value="0"
+            aria-label="展开进度"
+            aria-valuetext="展开 0%，状态：组装"
+          />
+        </div>
+
+        <button
+          type="button"
+          id="mobile-groups-toggle"
+          class="control-btn mobile-only-btn"
+          aria-expanded="false"
+          aria-controls="hud-groups"
+          aria-label="展开或收起零件分组面板"
+        >
+          分组
+        </button>
+      </section>
+    </div>
+
+  </body>
+</html>
