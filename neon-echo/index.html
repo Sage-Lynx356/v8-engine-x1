@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#050b14" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23050b14'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%2300e5ff' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%2300ff9d'/%3E%3C/svg%3E" />
+    <title>霓虹回响：九龙湾 | NEON ECHO: KOWLOON BAY</title>
+    <script type="module" crossorigin src="./assets/index-B3tFp_dp.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/three-DKRyYAly.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-Bh6lVFsH.css">
+  </head>
+  <body>
+    <div id="canvas-container" aria-label="九龙湾三维场景画布"></div>
+
+    <!-- 启动加载遮罩 -->
+    <div id="loading-screen" class="loading-screen" role="status" aria-live="polite">
+      <div class="loading-card">
+        <div class="loading-tag">SECTOR 09 // RAIN-NOIR OPEN WORLD</div>
+        <h1 class="loading-title">霓虹回响：九龙湾</h1>
+        <p class="loading-sub">NEON ECHO: KOWLOON BAY</p>
+        <div class="loading-bar-wrap">
+          <div id="loading-bar" class="loading-bar"></div>
+        </div>
+        <p id="loading-text" class="loading-text">正在初始化潮汐巷弄与雨夜光影…</p>
+      </div>
+    </div>
+
+    <!-- UI 挂载根容器 -->
+    <div id="ui-root"></div>
+
+    <!-- 故障终端修复小游戏原生模态框 -->
+    <dialog id="terminal-dialog" class="terminal-dialog" aria-labelledby="terminal-dialog-title">
+      <div class="terminal-shell">
+        <header class="terminal-header">
+          <div>
+            <span class="terminal-badge">KOWLOON GRID // FAULT-03</span>
+            <h2 id="terminal-dialog-title">底层配电总控终端修复</h2>
+          </div>
+          <button id="terminal-close-btn" class="icon-btn" type="button" aria-label="关闭终端">✕</button>
+        </header>
+        <div class="terminal-body">
+          <p class="terminal-desc">
+            调整三条共振频段滑块使实时波形与酸性绿目标曲线重合，再依次激活 4 枚脉冲继电器节点以重启暗巷电网。
+          </p>
+          <canvas id="terminal-wave-canvas" width="560" height="150"></canvas>
+          <div class="terminal-sliders">
+            <label class="terminal-slider-row">
+              <span>频段 A（相位）</span>
+              <input id="term-slider-a" type="range" min="0" max="100" value="18" />
+              <em id="term-val-a">18%</em>
+            </label>
+            <label class="terminal-slider-row">
+              <span>频段 B（振幅）</span>
+              <input id="term-slider-b" type="range" min="0" max="100" value="82" />
+              <em id="term-val-b">82%</em>
+            </label>
+            <label class="terminal-slider-row">
+              <span>频段 C（载波）</span>
+              <input id="term-slider-c" type="range" min="0" max="100" value="25" />
+              <em id="term-val-c">25%</em>
+            </label>
+          </div>
+          <div class="terminal-relay-section">
+            <div class="terminal-relay-title">
+              <span>脉冲继电器阵列</span>
+              <span id="terminal-sync-status" class="status-pill warn">波形同步中…</span>
+            </div>
+            <div id="terminal-relays" class="terminal-relays">
+              <button type="button" class="relay-btn" data-relay="0">R-01<br />主干</button>
+              <button type="button" class="relay-btn" data-relay="1">R-02<br />招牌</button>
+              <button type="button" class="relay-btn" data-relay="2">R-03<br />闸门</button>
+              <button type="button" class="relay-btn" data-relay="3">R-04<br />跃迁</button>
+            </div>
+          </div>
+        </div>
+        <footer class="terminal-footer">
+          <span id="terminal-feedback">提示：将波形对齐到绿色容差带后即可解锁继电器。</span>
+          <button id="terminal-auto-hint" class="hud-btn subtle" type="button">校准辅助</button>
+        </footer>
+      </div>
+    </dialog>
+
+  </body>
+</html>
