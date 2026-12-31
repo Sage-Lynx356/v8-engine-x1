@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#ff9ec2" />
+    <title>果冻岛 Jelly Island</title>
+    <script type="module" crossorigin src="./assets/index-9dHRjoGQ.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/three-BPIgswwn.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-weSTmTix.css">
+  </head>
+  <body>
+    <main id="app" class="app-shell">
+      <canvas id="jelly-canvas" aria-label="果冻岛 3D 交互画布"></canvas>
+
+      <!-- 顶部轻盈状态栏（桌面与手机自适应） -->
+      <header id="hud-top" class="hud-layer hud-top" aria-label="游戏状态栏">
+        <div class="hud-cluster hud-stats">
+          <div class="jelly-pill star-pill" id="star-counter-pill" aria-live="polite">
+            <span class="pill-icon" aria-hidden="true">★</span>
+            <span class="pill-label">星星糖</span>
+            <strong id="star-count" class="pill-value">0 / 20</strong>
+          </div>
+          <div class="jelly-pill fps-pill" id="fps-pill" title="实时帧率">
+            <span class="pill-label">FPS</span>
+            <strong id="fps-value" class="pill-value">--</strong>
+          </div>
+        </div>
+
+        <nav class="hud-cluster hud-actions" aria-label="快捷工具">
+          <div class="segmented-group" role="group" aria-label="时段切换">
+            <button type="button" class="jelly-btn seg-btn is-active" data-time="day" title="白天粉彩">
+              ☀ 白天
+            </button>
+            <button type="button" class="jelly-btn seg-btn" data-time="dusk" title="黄昏橙粉">
+              🌇 黄昏
+            </button>
+            <button type="button" class="jelly-btn seg-btn" data-time="night" title="夜晚萤光">
+              🌙 夜晚
+            </button>
+          </div>
+
+          <button type="button" class="jelly-btn icon-btn" id="btn-quality" title="切换画质档位">
+            画质：<span id="quality-label">高</span>
+          </button>
+          <button type="button" class="jelly-btn icon-btn" id="btn-audio" title="开关音效与音乐" aria-pressed="false">
+            🔇 音效
+          </button>
+          <button type="button" class="jelly-btn icon-btn" id="btn-photo" title="进入拍照模式">
+            📷 拍照
+          </button>
+          <button type="button" class="jelly-btn icon-btn" id="btn-achievements" title="查看成就">
+            🏆 成就
+          </button>
+          <button type="button" class="jelly-btn icon-btn" id="btn-help" title="操作说明">
+            ？
+          </button>
+        </nav>
+      </header>
+
+      <!-- 左侧委托面板（紧凑可折叠） -->
+      <aside id="quest-panel" class="hud-layer quest-panel" aria-label="小委托列表">
+        <button type="button" class="quest-header" id="quest-toggle" aria-expanded="true">
+          <span>🍬 岛屿委托</span>
+          <span id="quest-progress-badge" class="mini-badge">0/3</span>
+        </button>
+        <ul id="quest-list" class="quest-list">
+          <li class="quest-item" data-quest="lighthouse">
+            <span class="quest-dot" aria-hidden="true"></span>
+            <div class="quest-copy">
+              <strong>点亮布丁灯塔</strong>
+              <small>踩上灯塔旁的焦糖开关垫</small>
+            </div>
+          </li>
+          <li class="quest-item" data-quest="bear">
+            <span class="quest-dot" aria-hidden="true"></span>
+            <div class="quest-copy">
+              <strong>找回走失软糖熊</strong>
+              <small>过果冻桥去南侧小岛带回糖果屋</small>
+            </div>
+          </li>
+          <li class="quest-item" data-quest="waterfall">
+            <span class="quest-dot" aria-hidden="true"></span>
+            <div class="quest-copy">
+              <strong>修好果汁瀑布</strong>
+              <small>跳到瀑布顶部撞开软糖塞子</small>
+            </div>
+          </li>
+        </ul>
+      </aside>
+
+      <!-- 底部操作提示与互动提示 -->
+      <div id="interact-prompt" class="hud-layer interact-prompt" hidden>
+        <span id="interact-text">按 E 互动</span>
+      </div>
+
+      <footer id="hud-hint" class="hud-layer hud-hint">
+        <span>WASD / 方向键移动 · 空格跳跃 · Shift 冲刺 · 拖拽旋转视角 · 滚轮缩放</span>
+      </footer>
+
+      <!-- 庆祝与通知气泡 -->
+      <div id="toast-container" class="hud-layer toast-container" aria-live="polite"></div>
+
+      <!-- 手机竖屏虚拟摇杆与动作按钮 -->
+      <div id="mobile-controls" class="hud-layer mobile-controls" aria-label="触控操作区">
+        <div id="joystick-zone" class="joystick-zone" aria-label="移动摇杆">
+          <div id="joystick-base" class="joystick-base">
+            <div id="joystick-knob" class="joystick-knob"></div>
+          </div>
+        </div>
+        <div class="mobile-actions">
+          <button type="button" id="btn-mobile-dash" class="touch-btn touch-dash" aria-label="冲刺">
+            冲刺
+          </button>
+          <button type="button" id="btn-mobile-jump" class="touch-btn touch-jump" aria-label="跳跃">
+            跳跃
+          </button>
+        </div>
+      </div>
+
+      <!-- 拍照模式控制条 -->
+      <section id="photo-toolbar" class="photo-toolbar" hidden aria-label="拍照模式设置">
+        <div class="photo-toolbar-head">
+          <strong>📷 拍照模式</strong>
+          <div class="photo-head-btns">
+            <button type="button" class="jelly-btn small-btn" id="btn-photo-collapse">收起面板</button>
+            <button type="button" class="jelly-btn small-btn primary-btn" id="btn-photo-capture">保存 PNG</button>
+            <button type="button" class="jelly-btn small-btn" id="btn-photo-exit">退出</button>
+          </div>
+        </div>
+        <div class="photo-sliders" id="photo-sliders">
+          <label class="slider-row">
+            <span>景深</span>
+            <input type="range" id="slider-dof" min="0" max="1" step="0.01" value="0.28" />
+            <output id="out-dof">28%</output>
+          </label>
+          <label class="slider-row">
+            <span>颗粒</span>
+            <input type="range" id="slider-grain" min="0" max="1" step="0.01" value="0.16" />
+            <output id="out-grain">16%</output>
+          </label>
+          <label class="slider-row">
+            <span>暗角</span>
+            <input type="range" id="slider-vignette" min="0" max="1" step="0.01" value="0.34" />
+            <output id="out-vignette">34%</output>
+          </label>
+        </div>
+      </section>
+      <button type="button" id="btn-photo-restore" class="photo-restore-btn" hidden>
+        展开拍照控制
+      </button>
+
+      <!-- 原生 modal dialog：成就面板 -->
+      <dialog id="achievements-dialog" class="jelly-dialog" closedby="any" aria-labelledby="ach-dialog-title">
+        <div class="dialog-head">
+          <h1 id="ach-dialog-title">🏆 果冻岛成就</h1>
+          <form method="dialog">
+            <button type="submit" class="jelly-btn small-btn" aria-label="关闭成就面板">关闭</button>
+          </form>
+        </div>
+        <div class="dialog-summary" id="ach-summary">已解锁 0 / 6</div>
+        <ul id="achievements-list" class="achievements-list"></ul>
+        <div class="dialog-foot">
+          <button type="button" class="jelly-btn small-btn danger-btn" id="btn-reset-save">重置存档</button>
+        </div>
+      </dialog>
+
+      <!-- 原生 modal dialog：操作帮助面板 -->
+      <dialog id="help-dialog" class="jelly-dialog" closedby="any" aria-labelledby="help-dialog-title">
+        <div class="dialog-head">
+          <h1 id="help-dialog-title">🍓 游玩说明</h1>
+          <form method="dialog">
+            <button type="submit" class="jelly-btn small-btn" autofocus aria-label="关闭说明">知道了</button>
+          </form>
+        </div>
+        <div class="help-content">
+          <p>欢迎来到软乎乎的 <strong>果冻岛</strong>！踩踏地面会实时凹陷并荡开果冻波浪，跳跃落地压得更深。</p>
+          <ul>
+            <li><strong>移动</strong>：WASD / 方向键（手机用左下角虚拟摇杆）</li>
+            <li><strong>跳跃</strong>：空格键（踩上果冻弹跳床可连跳上高空平台）</li>
+            <li><strong>冲刺</strong>：Shift 键（释放半透明果冻拖尾残影）</li>
+            <li><strong>互动</strong>：靠近目标按 E 键或直接踩压开关垫</li>
+            <li><strong>视角</strong>：鼠标拖拽旋转、滚轮缩放</li>
+            <li><strong>进度</strong>：收集、委托与成就自动保存在浏览器本地</li>
+          </ul>
+        </div>
+      </dialog>
+
+      <!-- 全收集庆祝横幅 -->
+      <div id="celebration-banner" class="celebration-banner" hidden>
+        <div class="celebration-card">
+          <div class="celebration-emoji" aria-hidden="true">🎉✨🍓</div>
+          <h2>太棒啦！集齐 20 颗星星糖！</h2>
+          <p>果冻岛为你绽放了彩虹糖烟花！</p>
+          <button type="button" class="jelly-btn primary-btn" id="btn-close-celebration">继续玩耍</button>
+        </div>
+      </div>
+
+      <!-- 首次加载软萌过渡层 -->
+      <div id="loading-screen" class="loading-screen" aria-live="polite">
+        <div class="loading-jelly"></div>
+        <p class="loading-text">正在熬制果冻岛…</p>
+      </div>
+    </main>
+
+  </body>
+</html>
